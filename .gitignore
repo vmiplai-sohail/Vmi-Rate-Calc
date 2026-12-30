@@ -1,0 +1,11 @@
+# Runtime data, credentials, and backups — never commit
+data/
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

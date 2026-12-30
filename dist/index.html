@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><!--VMI_MODE-->
+  <title>VMI RateCalc</title>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: #f3f6f6;
+      color: #172f35;
+      font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif
+    }
+
+    header,
+    section,
+    dialog {
+      background: #fff;
+      border: 1px solid #dae3e3;
+      border-radius: 16px;
+      padding: 20px
+    }
+
+    header {
+      border-radius: 0;
+      border-width: 0 0 1px;
+      padding: 14px 5%;
+      position: sticky;
+      top: 0;
+      z-index: 20
+    }
+
+    main {
+      max-width: 1330px;
+      margin: auto;
+      padding: 22px 4% 40px
+    }
+
+    .row,
+    header,
+    nav,
+    .actions,
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    header,
+    .row {
+      justify-content: space-between
+    }
+
+    strong {
+      font-size: 21px;
+      letter-spacing: -.7px
+    }
+
+    i,
+    .active,
+    small {
+      color: #00785f
+    }
+
+    i {
+      font-style: normal
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      background: #fff;
+      color: inherit;
+      border: 1px solid #cedada;
+      border-radius: 8px;
+      font: inherit;
+      padding: 9px 12px;
+      min-width: 0
+    }
+
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 76px
+    }
+
+    button {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background .12s, border-color .12s
+    }
+
+    button:hover,
+    .active {
+      background: #e3f5ee;
+      border-color: #9dd6c4
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed
+    }
+
+    nav button {
+      border-color: transparent
+    }
+
+    .primary {
+      background: #007760;
+      color: #fff;
+      border: 1px solid #007760;
+      padding: 11px 18px
+    }
+
+    .primary:hover {
+      background: #07574b;
+      border-color: #07574b
+    }
+
+    .danger {
+      color: #a12622;
+      border-color: #e5c3c2
+    }
+
+    .danger:hover {
+      background: #fdf0ef;
+      border-color: #d49997
+    }
+
+    .ghost {
+      background: #f5f9f9;
+      border-color: #dae3e3;
+      font-size: 13px;
+      padding: 7px 10px
+    }
+
+    .sm {
+      padding: 6px 10px;
+      font-size: 13px
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: #526469;
+      font-size: 13px;
+      font-weight: 600
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      color: #152f34;
+      font-weight: 400
+    }
+
+    header select {
+      width: auto;
+      font-size: 14px;
+      font-weight: 500
+    }
+
+    h1 {
+      font-size: 25px;
+      letter-spacing: -.7px;
+      margin: 0
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 0 0 8px
+    }
+
+    section,
+    .grid {
+      margin-top: 16px
+    }
+
+    .grid,
+    .fields {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px
+    }
+
+    .grid section {
+      margin: 0;
+      min-width: 0
+    }
+
+    .fields {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 14px 0
+    }
+
+    .fields label {
+      min-width: 0
+    }
+
+    .viewer {
+      height: 390px;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      background: #f5f9fb radial-gradient(#cbdce5 .8px, transparent .9px) 0 0/16px 16px;
+      margin: 14px 0;
+      border-radius: 10px;
+      border: 1px solid #e3ecec;
+      cursor: grab;
+      user-select: none
+    }
+
+    .viewer.panning {
+      cursor: grabbing
+    }
+
+    .viewer:fullscreen {
+      height: 100vh;
+      background: #fff;
+      border: none;
+      border-radius: 0
+    }
+
+    .viewer-stage {
+      min-width: 100%;
+      min-height: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .viewer-stage.zoomed {
+      align-items: flex-start;
+      justify-content: flex-start
+    }
+
+    .viewer img,
+    .viewer svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      flex: 0 0 auto;
+      max-width: none
+    }
+
+    .viewer iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      flex: 0 0 auto;
+      background: #fff
+    }
+
+    .viewer .empty {
+      padding: 24px;
+      text-align: center;
+      color: #526469;
+      font-size: 14px;
+      margin: auto
+    }
+
+    .zoom-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f4f8f8;
+      border: 1px solid #d5e0e0;
+      border-radius: 8px;
+      padding: 3px
+    }
+
+    .zoom-bar button {
+      border: none;
+      background: transparent;
+      padding: 4px 9px;
+      min-width: 30px;
+      border-radius: 6px;
+      font-size: 15px
+    }
+
+    .zoom-bar button:hover {
+      background: #dff2eb
+    }
+
+    .zoom-bar .zoom-val {
+      font-size: 12.5px;
+      min-width: 48px;
+      font-variant-numeric: tabular-nums;
+      color: #274c4d
+    }
+
+    .total {
+      background: #103b39;
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+      gap: 16px
+    }
+
+    .total .amount {
+      background: #fff;
+      color: #153c37;
+      border-radius: 9px;
+      padding: 10px 16px;
+      max-width: 100%;
+      font-size: 13px;
+      font-weight: 600
+    }
+
+    .total .amount strong {
+      display: block;
+      color: #103b39 !important;
+      -webkit-text-fill-color: #103b39;
+      font-size: 30px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums
+    }
+
+    .total .meta {
+      font-size: 15px;
+      font-weight: 500;
+      color: #e6f4f0
+    }
+
+    .total .meta small {
+      display: block;
+      color: #b8ddd3;
+      font-size: 12px
+    }
+
+    .total button {
+      color: #103b39;
+      background: #fff;
+      border-color: #fff
+    }
+
+    .total button:hover {
+      background: #e3f5ee
+    }
+
+    .line {
+      padding: 12px 0;
+      border-bottom: 1px solid #edf1f1;
+      font-size: 15px
+    }
+
+    .line:last-child {
+      border-bottom: none
+    }
+
+    .line .main {
+      flex: 1;
+      min-width: 180px
+    }
+
+    .line .sub {
+      display: block;
+      color: #526469;
+      font-size: 12.5px;
+      margin-top: 2px;
+      font-weight: 400
+    }
+
+    .line .time {
+      color: #355358;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .line .cost {
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      min-width: 74px;
+      text-align: right
+    }
+
+    small {
+      font-size: 13px
+    }
+
+    .muted {
+      color: #526469
+    }
+
+    dialog {
+      width: min(880px, 95vw);
+      max-height: 92vh;
+      overflow: auto;
+      color: inherit;
+      box-shadow: 0 20px 60px rgba(16, 41, 45, .25)
+    }
+
+    dialog.narrow {
+      width: min(480px, 95vw)
+    }
+
+    dialog::backdrop {
+      background: #10292d80
+    }
+
+    p {
+      color: #526469;
+      font-size: 14px;
+      margin: 8px 0
+    }
+
+    section.row label {
+      flex: 1;
+      min-width: 125px
+    }
+
+    section.row {
+      align-items: end
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 20px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap
+    }
+
+    .tag.pending {
+      background: #fff4db;
+      color: #8a5600;
+      border: 1px solid #f0d79a
+    }
+
+    .tag.approved {
+      background: #def4eb;
+      color: #06684f;
+      border: 1px solid #b5e3d1
+    }
+
+    .tag.returned {
+      background: #fdecea;
+      color: #9e2a23;
+      border: 1px solid #f3c4be
+    }
+
+    .tag.draft {
+      background: #edf2f3;
+      color: #3d5459;
+      border: 1px solid #d5dfe1
+    }
+
+    .banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .banner.pending {
+      background: #fff8e6;
+      border: 1px solid #eed594;
+      color: #6f4500
+    }
+
+    .banner.returned {
+      background: #fef2f0;
+      border: 1px solid #f0c5be;
+      color: #7a211b
+    }
+
+    .banner.approved {
+      background: #edf9f4;
+      border: 1px solid #bce4d3;
+      color: #0b5c47
+    }
+
+    .banner.error {
+      background: #fef2f0;
+      border: 1px solid #eab6af;
+      color: #8f2119
+    }
+
+    .banner.info {
+      background: #eef6f8;
+      border: 1px solid #c7dfe5;
+      color: #1b4d57
+    }
+
+    .banner small {
+      color: inherit;
+      opacity: .9
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      max-width: min(420px, calc(100vw - 40px));
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #103b39;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(16, 41, 45, .25);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px
+    }
+
+    .toast.error {
+      background: #8f2119
+    }
+
+    .toast button {
+      background: #fff;
+      color: #103b39;
+      border: none;
+      padding: 5px 10px;
+      font-size: 13px
+    }
+
+    .foot {
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-top: 1px solid #dae3e3;
+      padding-top: 14px
+    }
+
+    .foot p {
+      margin: 0;
+      font-size: 13px
+    }
+
+    .filters {
+      margin: 12px 0 4px
+    }
+
+    .filters button {
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 20px
+    }
+
+    .filters button.active {
+      background: #007760;
+      color: #fff;
+      border-color: #007760
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 10px
+    }
+
+    .diff-table th,
+    .diff-table td {
+      border-bottom: 1px solid #e7eeee;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top
+    }
+
+    .diff-table th {
+      color: #526469;
+      font-weight: 600;
+      background: #f7fafa
+    }
+
+    .diff-add {
+      background: #edf9f4
+    }
+
+    .diff-rem {
+      background: #fef2f0
+    }
+
+    .diff-chg {
+      background: #fff9e8
+    }
+
+    .err-msg {
+      color: #a12622;
+      font-size: 13px;
+      margin: 6px 0 0;
+      min-height: 18px
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f3f7f7;
+      border: 1px solid #d5e0e0;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 13.5px;
+      font-weight: 600
+    }
+
+    .part-bar {
+      gap: 12px
+    }
+
+    .part-select {
+      display: flex;
+      gap: 6px;
+      align-items: center
+    }
+
+    .part-select select {
+      flex: 1
+    }
+
+    .op-head {
+      align-items: baseline
+    }
+
+    .live-box {
+      background: #f4f9f8;
+      border: 1px solid #d9eae6;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      font-size: 13.5px;
+      color: #274c4d;
+      font-variant-numeric: tabular-nums
+    }
+
+    .live-box.invalid {
+      background: #fef2f0;
+      border-color: #f0c5be;
+      color: #8f2119
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      justify-content: flex-end
+    }
+
+    .modal-body {
+      margin-top: 10px
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: #172f35;
+      font-weight: 400;
+      margin-top: 8px
+    }
+
+    .check-row input {
+      width: auto
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #00785f;
+      padding: 0;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 13px
+    }
+
+    .part-meta {
+      font-size: 13px;
+      color: #526469;
+      margin-top: 4px
+    }
+
+    @media(max-width:850px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      .viewer {
+        height: 280px
+      }
+
+      header nav {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start
+      }
+
+      section {
+        padding: 14px
+      }
+
+      .line .main {
+        min-width: 100%
+      }
+
+      header select {
+        max-width: 56%
+      }
+    }
+
+    @media(max-width:600px) {
+      .fields {
+        grid-template-columns: 1fr
+      }
+
+      .total .amount,
+      .total button {
+        width: 100%
+      }
+
+      .line .cost {
+        text-align: left;
+        min-width: auto
+      }
+
+      .modal-actions button {
+        width: 100%
+      }
+    }
+
+    @media print {
+
+      header,
+      nav,
+      .no-print,
+      .toast,
+      .foot,
+      form,
+      .actions,
+      .filters {
+        display: none !important
+      }
+
+      body {
+        background: #fff
+      }
+
+      main {
+        padding: 0;
+        max-width: none
+      }
+
+      section {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        page-break-inside: avoid
+      }
+
+      .grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .total {
+        background: #fff !important;
+        color: #103b39 !important;
+        border: 2px solid #103b39
+      }
+
+      .total .meta,
+      .total .meta small {
+        color: #103b39 !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <strong><i>◩ VMI</i> RateCalc</strong>
+    <nav id="tabs"></nav>
+    <div id="authArea" class="row no-print">
+      <select id="role" aria-label="Demo role">
+        <option>Sohail · Calculator</option>
+        <option>Vivek · Plant Head</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <div id="app"></div>
+    <footer class="foot">
+      <p id="modeNote">Private demo · Switch roles above to test approvals. Data stays in this browser only. Use sample
+        data.</p>
+      <div class="actions no-print">
+        <button class="ghost" onclick="openBackup()">Backup / Migrate</button>
+        <button class="ghost" onclick="window.print()">Print rate sheet</button>
+      </div>
+    </footer>
+  </main>
+  <dialog id="modal"></dialog>
+  <div id="toast" class="toast" hidden></div>
+  <script>
+    const CALC_VERSION = '1.0'
+    const MAX_FILE_BYTES = 10 * 1024 * 1024
+    const ALLOWED_MIME = ['application/pdf', 'image/png', 'image/jpeg']
+    const $ = id => document.getElementById(id), money = n => '₹' + Number(n || 0).toFixed(2), esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;'), sum = (p, k) => p.ops.reduce((a, b) => a + calc(b, p)[k], 0)
+    function calc(o, p) { let rpm = o.speed ? 1000 * o.speed / (3.14 * o.dia) : 0, feed = rpm * o.feed, run = rpm ? o.travel / feed : o.time, min = ((run + o.handle) * o.qty + o.setup / p.batch) * (1 + p.allow / 100); return { rpm, feed, min, cost: min * o.rate / 60 } }
+    const types = { Machining: ['Drilling', 'Drill marking', 'Tapping', 'Milling', 'Chamfering', 'Loading', 'Manual'], Cutting: ['Laser cutting', 'Manual'], Bending: ['Bending', 'Manual'], Fabrication: ['Welding', 'Grinding', 'Manual'], Powder: ['Powder coating', 'Hanging', 'Manual'] }
+    function isAutoOp(o) { return o.dept === 'Machining' && types.Machining.indexOf(o.type) >= 0 && types.Machining.indexOf(o.type) < 5 }
+    function formatOpParams(o) { const auto = isAutoOp(o), parts = []; if (auto) { parts.push('Ø' + o.dia + ' mm', 'Speed ' + o.speed + ' m/min', 'Feed ' + o.feed + ' mm/rev', 'Travel ' + o.travel + ' mm') } else { parts.push('Run ' + o.time + ' min/cycle') } parts.push(o.qty + (auto ? ' pass' + (o.qty === 1 ? '' : 'es') : ' cycle' + (o.qty === 1 ? '' : 's')), 'Handle ' + o.handle + ' min', 'Setup ' + o.setup + ' min/batch', '₹' + o.rate + '/hr'); return parts.join(' · ') }
+    function seed() { return { parts: [{ name: '332/P1050', batch: 18, allow: 15, sample: true, drawingRev: 0, ops: [[0, 0, 0, 0, 2, 3, 15], [6.8, 20, .08, 2, 21, .1, 0], [9, 20, .08, 22.7, 21, .1, 0], [21, 20, .08, 26.3, 16, .1, 0], [16, 35, .08, 24.8, 2, .1, 0]].map(([dia, speed, feed, travel, qty, handle, setup], i) => ({ dia, speed, feed, travel, qty, handle, setup, time: 0, rate: 90, dept: 'Machining', type: i === 0 ? 'Loading' : i === 1 ? 'Drill marking' : 'Drilling' })) }], history: [], drawings: {} } }
+    let db, state, p, page = 0, edit = -1, zoom = 1, histFilter = 'All', serverMode = false, currentUser = null, lastDeleted = null, toastTimer = null, activeModal = null, pdfUrls = new Map(), saveChain = Promise.resolve(), saveTimer = null
+    const isServerConfigured = document.querySelector('meta[name="vmi-mode"]')?.content === 'server'
+
+    function roleIsApprover() { return serverMode ? currentUser?.role === 'approver' : role.selectedIndex === 1 }
+    function roleName() { return serverMode ? (currentUser?.name || 'User') : (role.selectedIndex ? 'Vivek Mittal' : 'Sohail Pathan') }
+    function toast(msg, opts = {}) { const el = $('toast'); clearTimeout(toastTimer); el.className = 'toast' + (opts.error ? ' error' : ''); el.innerHTML = '<span>' + esc(msg) + '</span>' + (opts.actionLabel ? '<button id="toastAct">' + esc(opts.actionLabel) + '</button>' : ''); el.hidden = false; if (opts.actionLabel && opts.onAction) $('toastAct').onclick = () => { el.hidden = true; opts.onAction() }; toastTimer = setTimeout(() => el.hidden = true, opts.ms || 3800) }
+    function getDrawingMeta(a) { if (a.drawingId && state?.drawings?.[a.drawingId]) return state.drawings[a.drawingId]; if (a.file) return { data: a.file, pdf: !!a.pdf, filename: a.filename || 'Drawing', rev: a.drawingRev || 1 }; return null }
+    function revokeBlobUrls() { for (const u of pdfUrls.values()) URL.revokeObjectURL(u); pdfUrls.clear() }
+    function dataUrlToBlobUrl(dataUrl, key) { if (pdfUrls.has(key)) return pdfUrls.get(key); try { const [hdr, b64] = dataUrl.split(','), mime = (hdr.match(/data:([^;]+)/) || [])[1] || 'application/pdf', bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)bytes[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([bytes], { type: mime })); pdfUrls.set(key, url); return url } catch { return dataUrl } }
+    function drawingSrc(a, key) { if (serverMode && a.drawingId) return '/api/drawings/' + encodeURIComponent(a.drawingId); const d = getDrawingMeta(a); if (!d) return null; if (d.pdf && d.data.startsWith('data:')) return dataUrlToBlobUrl(d.data, key || a.drawingId || a.name); return d.data }
+    function drawing(a, key) { const d = serverMode && a.drawingId ? { pdf: !!a.pdf, filename: a.filename || 'Drawing' } : getDrawingMeta(a); const src = drawingSrc(a, key); if (src && d) { if (d.pdf) { const cleanSrc = src.split('#')[0] + '#toolbar=0&navpanes=0&scrollbar=0&view=Fit'; return '<div class="viewer-stage"><iframe title="Part drawing" src="' + esc(cleanSrc) + '"></iframe></div>' } return '<div class="viewer-stage"><img alt="Part drawing" draggable="false" src="' + esc(src) + '"></div>' } if (!a.sample) return '<div class="empty">Attach a PDF, PNG or JPG drawing for this part (max 10 MB)</div>'; return '<div class="viewer-stage"><svg viewBox="0 0 600 380" fill="none" stroke="#244e70" stroke-width="1.7"><path d="M92 82 H508 L538 112 V266 L508 296 H92 L62 266 V112Z" fill="#eef5fb"/>' + Array.from({ length: 21 }, (_, i) => { let x = 100 + i % 7 * 66, y = 120 + Math.floor(i / 7) * 69; return '<g transform="translate(' + x + ' ' + y + ')"><circle r="7"/>' + (i < 18 ? '<circle r="' + (i < 16 ? 17 : 13) + '"/>' : '') + '<path stroke-width=".8" d="M-24 0H24M0 -24V24" stroke-dasharray="9 3 2 3"/></g>' }).join('') + '<path d="M117 120L167 44H250M443 258L490 333H554M298 276V343H180"/><g stroke="none" fill="#244e70" font-size="16"><text x="168" y="38">16 × Ø21</text><text x="486" y="352">21 × Ø9</text><text x="182" y="363">2 × Ø16</text></g></svg></div>' }
+    function options(arr) { return arr.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') }
+    function normalizeState(s) { if (!s || !Array.isArray(s.parts) || !s.parts.length) return seed(); s.history = Array.isArray(s.history) ? s.history : []; s.drawings = s.drawings && typeof s.drawings === 'object' ? s.drawings : {}; for (const pt of s.parts) { pt.ops = Array.isArray(pt.ops) ? pt.ops : []; if (pt.file && !pt.drawingId) { const id = 'dwg_' + Math.random().toString(36).slice(2, 10); s.drawings[id] = { data: pt.file, pdf: !!pt.pdf, filename: pt.filename || 'Drawing', rev: pt.drawingRev || 1, uploadedAt: new Date().toISOString() }; pt.drawingId = id; pt.drawingRev = 1; delete pt.file } } return s }
+    function save(immediate = false) { if (serverMode) { if (immediate) { clearTimeout(saveTimer); return savePartServer(p) } return new Promise(res => { clearTimeout(saveTimer); saveTimer = setTimeout(() => savePartServer(p).then(res).catch(err => { toast(err.message, { error: true }); res() }), 300) }) } if (!db) return Promise.resolve(); saveChain = saveChain.then(() => new Promise((res, rej) => { try { const t = db.transaction('data', 'readwrite'); t.objectStore('data').put(state, 1); t.oncomplete = () => res(); t.onabort = () => { const msg = 'Storage failed: ' + (t.error?.message || 'Quota or write error'); toast(msg, { error: true, ms: 6000 }); rej(t.error || new Error(msg)) }; t.onerror = () => { const msg = 'Storage error: ' + (t.error?.message || 'Unknown error'); toast(msg, { error: true, ms: 6000 }); rej(t.error || new Error(msg)) } } catch (err) { toast('Storage failed: ' + err.message, { error: true, ms: 6000 }); rej(err) } })).catch(() => { }); return saveChain }
+    function statusBadge(st) { const cls = String(st || 'Draft').toLowerCase(); return '<span class="tag ' + esc(cls) + '">' + esc(st || 'Draft') + '</span>' }
+    function latestRevFor(name) { return state.history.filter(a => a.name === name).sort((a, b) => (b.rev ?? 0) - (a.rev ?? 0))[0] || null }
+    function pendingRevFor(name) { return state.history.find(a => a.name === name && a.status === 'Pending') || null }
+    function renderCalcBanner() { if (!p) return ''; const pend = pendingRevFor(p.name); if (pend) return '<div class="banner pending"><span><strong>Revision R' + String(pend.rev).padStart(2, '0') + ' is Pending approval</strong> · Submitted ' + (pend.submittedAt ? esc(new Date(pend.submittedAt).toLocaleString('en-IN')) : esc(pend.date || '')) + ' · Draft edits below will not change R' + String(pend.rev).padStart(2, '0') + '.</span><button class="sm" onclick="reviewById(\'' + esc(pend.id || '') + '\',' + state.history.indexOf(pend) + ')">View R' + String(pend.rev).padStart(2, '0') + '</button></div>'; const latest = latestRevFor(p.name); if (latest && latest.status === 'Returned') return '<div class="banner returned"><span><strong>R' + String(latest.rev).padStart(2, '0') + ' Returned</strong> by ' + esc(latest.reviewedBy || 'Vivek Mittal') + ': ' + esc(latest.remarks || latest.note || 'See remarks in History') + '</span><button class="sm" onclick="reviewById(\'' + esc(latest.id || '') + '\',' + state.history.indexOf(latest) + ')">Details</button></div>'; if (latest && latest.status === 'Approved') return '<div class="banner approved"><span><strong>Latest approved: R' + String(latest.rev).padStart(2, '0') + '</strong> (' + money(latest.totals?.cost ?? sum(latest, 'cost')) + ') · Approved by ' + esc(latest.reviewedBy || 'Vivek Mittal') + '.</span><button class="sm" onclick="render(2)">History</button></div>'; return '' }
+
+    function render(n = page) {
+      page = n; edit = -1; zoom = 1; if (activeModal && !modal.open) activeModal = null;
+      const pendCount = state.history.filter(a => a.status === 'Pending').length;
+      tabs.innerHTML = ['Calculator', 'Approvals' + (pendCount ? ' (' + pendCount + ')' : ''), 'History'].map((x, i) => '<button class="' + (n === i ? 'active' : '') + '" onclick="render(' + i + ')">' + esc(x) + '</button>').join('');
+      if (n) { app.innerHTML = '<div class="row"><h1>' + (n === 1 ? 'Pending approvals' : 'Calculation history') + '</h1>' + (n === 2 ? '<button class="ghost no-print" onclick="exportCsvHistory()">Export CSV</button>' : '') + '</div><section><div class="row no-print"><input style="flex:1;min-width:200px" id="searchBox" placeholder="Search part number" oninput="list(this.value)">' + (n === 2 ? '<div class="filters">' + ['All', 'Pending', 'Approved', 'Returned'].map(f => '<button class="' + (histFilter === f ? 'active' : '') + '" onclick="histFilter=\'' + f + '\';render(2)">' + f + '</button>').join('') + '</div>' : '') + '</div><div id="records"></div></section>'; list(''); return }
+      app.innerHTML = `<div class="row"><h1>Piece rate calculator</h1><div class="actions no-print"><button onclick="openNewPart()">＋ New part</button><button class="ghost" onclick="openManagePart()">Manage part</button></div></div>
+  ${renderCalcBanner()}
+  <section class="row part-bar">
+    <label>Part number<div class="part-select"><select id="part" onchange="selectPart(this.selectedIndex)">${options(state.parts.map(a => a.name))}</select></div></label>
+    <label>Batch quantity<input id="batch" type="number" min="1" step="1" value="${esc(p.batch)}"></label>
+    <label>Allowance (%)<input id="allow" type="number" min="0" step="any" value="${esc(p.allow)}"></label>
+    <div class="actions no-print"><button onclick="upload.click()">↑ Upload drawing</button><input hidden id="upload" type="file" accept="image/png,image/jpeg,application/pdf" onchange="attach(this.files[0]);this.value=''"></div>
+  </section>
+  <div class="grid">
+    <section>
+      <div class="row"><h2>Part drawing</h2><nav class="zoom-bar no-print"><button type="button" aria-label="Zoom out" title="Zoom out" onclick="scaleBy(-.25)">−</button><button type="button" class="zoom-val" id="zoomBtn" title="Reset zoom" onclick="resetZoom()">100%</button><button type="button" aria-label="Zoom in" title="Zoom in" onclick="scaleBy(.25)">＋</button><button type="button" aria-label="Fullscreen" title="Fullscreen" onclick="viewer.requestFullscreen?.()">⛶</button></nav></div>
+      <div class="viewer" id="viewer" title="Ctrl+scroll or double-click to zoom; drag to pan">${drawing(p)}</div>
+      <div class="row"><b>${esc(p.name)}</b><small>${p.sample ? 'Illustrative layout · not for manufacture' : esc((p.filename || 'No drawing') + (p.drawingRev ? ' · Rev ' + p.drawingRev : ''))}</small></div>
+    </section>
+    <section>
+      <div class="row op-head"><h2 id="heading">Add operation</h2><small>Per piece · calc v${CALC_VERSION}</small></div>
+      <div class="fields">
+        <label>Department<select id="dept" onchange="changeDept()">${options(Object.keys(types))}</select></label>
+        <label>Operation<select id="kind" onchange="fields()"></select></label>
+      </div>
+      <form id="form">
+        <div id="params" class="fields"></div>
+        <div id="live" class="live-box"></div>
+        <div class="row"><strong id="price"></strong><div class="actions"><button type="button" class="ghost" id="cancelEdit" hidden onclick="cancelOpEdit()">Cancel edit</button><button class="primary" id="add">＋ Add operation</button></div></div>
+      </form>
+    </section>
+  </div>
+  <section>
+    <div class="row"><h2>Operations</h2><div class="actions"><small id="status">Draft · ${serverMode ? 'saved to server' : 'autosaved locally'}</small><button class="ghost sm no-print" onclick="exportCsvPart()">Export CSV</button></div></div>
+    <div id="lines"></div>
+    <div id="tot" class="row total"></div>
+  </section>`;
+      part.selectedIndex = state.parts.indexOf(p);
+      $('batch').oninput = $('allow').oninput = () => { if (valid()) { p.batch = +$('batch').value; p.allow = +$('allow').value; $('status').textContent = 'Draft · ' + (serverMode ? 'saving…' : 'autosaved locally'); save().then(() => { if (serverMode && $('status')) $('status').textContent = 'Draft · saved to server' }); rows(); preview() } else { $('status').textContent = 'Enter a valid batch (≥ 1 integer) and allowance (≥ 0)'; preview() } };
+      $('form').onsubmit = e => { e.preventDefault(); if (!valid() || !preview()) return toast('Check batch, allowance and operation values', { error: true }); let o = read(); if (edit < 0) p.ops.push(o); else p.ops[edit] = o; edit = -1; save(true); toast('Operation saved'); render() };
+      changeDept(); rows(); bindViewer(viewer)
+    }
+    function selectPart(idx) { if (idx < 0 || idx >= state.parts.length) return; p = state.parts[idx]; render(0) }
+    function valid() { return ['batch', 'allow'].every(k => { const el = $(k); return el && el.value !== '' && el.checkValidity() }) }
+    function changeDept(o) { kind.innerHTML = options(types[dept.value]); if (o) kind.value = o.type; fields(o) }
+    function fields(o = {}) {
+      let auto = isAutoOp({ dept: dept.value, type: kind.value });
+      let data = auto ? [['dia', 'Tool Ø (mm)', 9], ['speed', 'Speed (m/min)', 20], ['feed', 'Feed (mm/rev)', .08], ['travel', 'Travel / pass (mm)', 22.7]] : [['time', 'Run time / cycle (min)', 0]];
+      data.push(['qty', auto ? 'Holes / passes' : 'Cycles per piece', auto ? 21 : 1], ['handle', 'Handling / cycle (min)', auto ? .1 : 0], ['setup', 'Setup / batch (min)', 0], ['rate', 'Hourly rate (₹)', 90]);
+      params.innerHTML = data.map(([k, l, v]) => '<label>' + esc(l) + '<input required type="number" name="' + k + '" step="' + (k === 'qty' ? 1 : 'any') + '" min="' + (k === 'qty' ? 1 : ['handle', 'setup', 'time'].includes(k) ? 0 : .000001) + '" value="' + esc(o[k] ?? v) + '"></label>').join('');
+      params.oninput = preview; preview()
+    }
+    function read() { const base = { dept: dept.value, type: kind.value, dia: 0, speed: 0, feed: 0, travel: 0, time: 0 }; return { ...base, ...Object.fromEntries([...new FormData($('form'))].map(([k, v]) => [k, +v])) } }
+    function preview() {
+      let o = read(), c = calc(o, p), ok = $('form').checkValidity() && valid() && Number.isFinite(c.cost) && c.cost > 0 && Number.isFinite(c.min) && c.min > 0;
+      live.className = 'live-box' + (ok ? '' : ' invalid');
+      live.textContent = ok ? (c.rpm ? c.rpm.toFixed(1) + ' RPM · ' + c.feed.toFixed(2) + ' mm/min · ' : 'Measured cycle · ') + c.min.toFixed(3) + ' min/pc · ' + o.qty + '× · ₹' + o.rate + '/hr' : 'Enter valid batch, allowance, times and parameters (result must be > 0).';
+      price.textContent = ok ? money(c.cost) : '—'; return ok
+    }
+    function rows() {
+      const totalMin = sum(p, 'min'), totalCost = sum(p, 'cost');
+      lines.innerHTML = p.ops.length ? breakdown(p, true) : '<p class="muted">No operations added yet. Use the form above to add the first operation.</p>';
+      tot.innerHTML = '<div class="amount">Total piece rate<strong>' + money(totalCost) + '</strong></div><div class="meta">' + totalMin.toFixed(2) + ' min / piece<small>Exact: ' + totalMin.toFixed(6) + ' min · ' + p.ops.length + ' op' + (p.ops.length === 1 ? '' : 's') + '</small></div><button class="no-print" onclick="submitRate()"' + (roleIsApprover() ? ' title="Switch to Sohail to submit"' : '') + '>Submit for approval →</button>'
+    }
+    function breakdown(a, editable) {
+      return a.ops.map((o, i) => {
+        let c = calc(o, a), editing = editable && edit === i;
+        return '<div class="line row" style="' + (editing ? 'background:#f0faf6;padding:12px 10px;border-radius:8px;' : '') + '"><div class="main"><b>' + esc(o.dept) + ' · ' + esc(o.type) + (o.dia ? ' Ø' + esc(o.dia) : '') + '</b><span class="sub">' + esc(formatOpParams(o)) + '</span></div><span class="time">' + o.qty + ' × · ' + c.min.toFixed(3) + ' min</span><b class="cost">' + money(c.cost) + '</b>' + (editable ? '<div class="actions no-print"><button class="sm" onclick="modify(' + i + ')">Edit</button><button class="sm danger" aria-label="Remove operation" onclick="removeOp(' + i + ')">×</button></div>' : '') + '</div>'
+      }).join('')
+    }
+    function modify(i) { edit = i; let o = p.ops[i]; dept.value = o.dept; changeDept(o); heading.textContent = 'Edit operation #' + (i + 1); add.textContent = 'Update operation'; cancelEdit.hidden = false; rows(); heading.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+    function cancelOpEdit() { edit = -1; heading.textContent = 'Add operation'; add.textContent = '＋ Add operation'; cancelEdit.hidden = true; changeDept(); rows() }
+    function removeOp(i) { if (edit >= 0 && edit !== i) { toast('Save or cancel your current edit before removing another operation', { error: true }); return } const removed = p.ops.splice(i, 1)[0]; lastDeleted = { part: p.name, index: i, op: removed }; if (edit === i) edit = -1; save(true); render(); toast('Removed ' + removed.type, { actionLabel: 'Undo', onAction: () => { if (p.name === lastDeleted.part) { p.ops.splice(lastDeleted.index, 0, lastDeleted.op); lastDeleted = null; save(true); render(); toast('Operation restored') } }, ms: 6000 }) }
+    function scaleBy(d) { zoom = Math.max(.5, Math.min(4, +(zoom + d).toFixed(2))); applyZoom() }
+    function resetZoom() { zoom = 1; applyZoom() }
+    function applyZoom(targetViewer = viewer, level = zoom, btn = $('zoomBtn')) { if (!targetViewer) return; const stage = targetViewer.querySelector('.viewer-stage'), el = targetViewer.querySelector('img,svg,iframe'); if (stage) { stage.classList.toggle('zoomed', level > 1); stage.style.height = (level > 1 && el?.tagName !== 'IFRAME') ? 'auto' : '100%' } if (el) { if (el.tagName === 'IFRAME') { const baseH = targetViewer.clientHeight || 390; el.style.width = (level * 100) + '%'; el.style.height = Math.round(baseH * level) + 'px' } else { el.style.width = (level * 100) + '%' } } if (btn) btn.textContent = Math.round(level * 100) + '%' }
+    function bindViewer(v, onZoom) {
+      if (!v || v.dataset.bound) return; v.dataset.bound = '1'; let drag = null; const z = onZoom || (d => scaleBy(d));
+      v.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); z(e.deltaY < 0 ? .2 : -.2) }, { passive: false });
+      v.addEventListener('dblclick', () => { if (onZoom) onZoom('toggle'); else { zoom = zoom > 1.05 ? 1 : 2; applyZoom() } });
+      v.addEventListener('pointerdown', e => { if (e.target.tagName === 'IFRAME') return; drag = { x: e.clientX, y: e.clientY, sl: v.scrollLeft, st: v.scrollTop }; v.classList.add('panning') });
+      v.addEventListener('pointermove', e => { if (!drag) return; v.scrollLeft = drag.sl - (e.clientX - drag.x); v.scrollTop = drag.st - (e.clientY - drag.y) });
+      const stop = () => { drag = null; v.classList.remove('panning') }; v.addEventListener('pointerup', stop); v.addEventListener('pointerleave', stop)
+    }
+    let revZoom = 1;
+    function revScale(d) { revZoom = d === 'reset' ? 1 : d === 'toggle' ? (revZoom > 1.05 ? 1 : 2) : Math.max(.5, Math.min(4, +(revZoom + d).toFixed(2))); applyZoom($('revViewer'), revZoom, $('revZoomBtn')) }
+
+    function openModal(html, cls = '') { modal.className = cls; modal.innerHTML = html; if (!modal.open) modal.showModal() }
+    modal.addEventListener('click', e => { if (e.target === modal) { activeModal = null; modal.close() } })
+
+    function openNewPart() {
+      activeModal = null; openModal(`<div class="row"><h2>New part</h2><button class="sm" onclick="modal.close()">Close</button></div><form id="npForm" class="modal-body"><div class="fields"><label>Part number<input id="npName" required placeholder="e.g. 332/P1051" autofocus></label><label>Batch quantity<input id="npBatch" type="number" min="1" step="1" value="1" required></label><label>Allowance (%)<input id="npAllow" type="number" min="0" step="any" value="15" required></label><label>Copy operations from<select id="npCopy"><option value="">— Empty draft —</option>${options(state.parts.map(a => a.name))}</select></label></div><p class="err-msg" id="npErr"></p><div class="modal-actions"><button type="button" onclick="modal.close()">Cancel</button><button class="primary">Create part</button></div></form>`, 'narrow');
+      $('npForm').onsubmit = async e => {
+        e.preventDefault(); const name = $('npName').value.trim().toUpperCase(), batch = +$('npBatch').value, allow = +$('npAllow').value, copyName = $('npCopy').value;
+        if (!name) { $('npErr').textContent = 'Enter a part number.'; return }
+        if (state.parts.some(a => a.name.toUpperCase() === name)) { $('npErr').textContent = 'Part ' + name + ' already exists.'; return }
+        const src = copyName ? state.parts.find(a => a.name === copyName) : null;
+        const np = { name, batch, allow, ops: src ? structuredClone(src.ops) : [], sample: false, drawingRev: 0 };
+        if (serverMode) { try { const r = await api('POST', '/api/parts', { name, batch, allow, ops: np.ops }); state.parts.push(r.part); p = r.part; modal.close(); render(0); toast('Created ' + name) } catch (err) { $('npErr').textContent = err.message } return }
+        state.parts.push(np); p = np; save(); modal.close(); render(0); toast('Created ' + name)
+      }
+    }
+
+    function openManagePart() {
+      activeModal = null; const histCount = state.history.filter(h => h.name === p.name).length;
+      openModal(`<div class="row"><h2>Manage ${esc(p.name)}</h2><button class="sm" onclick="modal.close()">Close</button></div><form id="mpForm" class="modal-body"><label>Rename part number<input id="mpName" value="${esc(p.name)}" required></label><p class="part-meta">Linked history revisions: ${histCount} (existing revisions stay immutable if you rename or delete).</p><p class="err-msg" id="mpErr"></p><div class="modal-actions"><button type="button" class="ghost" id="mpDup">Duplicate part</button>${state.parts.length > 1 ? '<button type="button" class="danger" id="mpDel">Delete draft</button>' : ''}<button class="primary">Save name</button></div></form>`, 'narrow');
+      $('mpForm').onsubmit = async e => {
+        e.preventDefault(); const next = $('mpName').value.trim().toUpperCase(); if (!next || next === p.name) { modal.close(); return }
+        if (state.parts.some(a => a !== p && a.name.toUpperCase() === next)) { $('mpErr').textContent = 'Part ' + next + ' already exists.'; return }
+        if (serverMode) { try { const r = await api('PATCH', '/api/parts/' + encodeURIComponent(p.name), { newName: next }); p.name = r.part.name; modal.close(); render(0); toast('Renamed to ' + next) } catch (err) { $('mpErr').textContent = err.message } return }
+        p.name = next; save(); modal.close(); render(0); toast('Renamed to ' + next)
+      };
+      $('mpDup').onclick = async () => {
+        let base = p.name + '-COPY', n = 1, name = base; while (state.parts.some(a => a.name.toUpperCase() === name)) { name = base + n++ }
+        const copy = { ...structuredClone(p), name, sample: p.sample };
+        if (serverMode) { try { const r = await api('POST', '/api/parts', { name, batch: copy.batch, allow: copy.allow, ops: copy.ops }); state.parts.push(r.part); p = r.part; modal.close(); render(0); toast('Duplicated as ' + name) } catch (err) { $('mpErr').textContent = err.message } return }
+        state.parts.push(copy); p = copy; save(); modal.close(); render(0); toast('Duplicated as ' + name)
+      };
+      if ($('mpDel')) $('mpDel').onclick = async () => {
+        if (state.parts.length <= 1) return; const oldName = p.name;
+        if (serverMode) { try { await api('DELETE', '/api/parts/' + encodeURIComponent(oldName)); state.parts = state.parts.filter(a => a.name !== oldName); p = state.parts[0]; modal.close(); render(0); toast('Deleted ' + oldName) } catch (err) { $('mpErr').textContent = err.message } return }
+        state.parts = state.parts.filter(a => a.name !== oldName); p = state.parts[0]; save(); modal.close(); render(0); toast('Deleted draft ' + oldName)
+      }
+    }
+
+    async function attach(f) {
+      if (!f) return; if (!ALLOWED_MIME.includes(f.type)) return toast('Choose PDF, PNG or JPG', { error: true }); if (f.size > MAX_FILE_BYTES) return toast('File exceeds 10 MB limit', { error: true });
+      const target = p;
+      if (serverMode) { try { const fd = new FormData(); fd.append('file', f); const r = await fetch('/api/parts/' + encodeURIComponent(target.name) + '/drawing', { method: 'POST', body: fd }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Upload failed'); Object.assign(target, j.part); render(0); toast('Uploaded ' + f.name + ' (Rev ' + target.drawingRev + ')') } catch (err) { toast(err.message, { error: true }) } return }
+      const r = new FileReader(); r.onerror = () => toast('Could not read file', { error: true });
+      r.onload = () => {
+        const id = 'dwg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), rev = (target.drawingRev || 0) + 1;
+        state.drawings[id] = { data: r.result, pdf: f.type === 'application/pdf', filename: f.name, size: f.size, rev, uploadedAt: new Date().toISOString() };
+        Object.assign(target, { drawingId: id, drawingRev: rev, pdf: f.type === 'application/pdf', filename: f.name, sample: false }); delete target.file;
+        save(); render(0); toast('Attached ' + f.name + ' (Rev ' + rev + ')')
+      };
+      r.readAsDataURL(f)
+    }
+
+    async function submitRate() {
+      if (roleIsApprover()) return toast('Switch to Sohail to submit a revision', { error: true });
+      if (!valid() || !p.ops.length || edit >= 0) return toast('Complete the draft, add at least one operation, and save any open edit first', { error: true });
+      if (pendingRevFor(p.name)) return toast('Review the pending revision before submitting another', { error: true });
+      if (serverMode) { try { await savePartServer(p); const r = await api('POST', '/api/parts/' + encodeURIComponent(p.name) + '/submit'); state.history.unshift(r.revision); toast('Submitted ' + r.revision.name + ' · R' + String(r.revision.rev).padStart(2, '0')); render(1) } catch (err) { toast(err.message, { error: true }) } return }
+      const prev = state.history.filter(a => a.name === p.name), rev = prev.length, now = new Date().toISOString(), cost = sum(p, 'cost'), min = sum(p, 'min');
+      const snap = { id: 'rev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6), ...structuredClone(p), rev, status: 'Pending', calcVersion: CALC_VERSION, totals: { min, cost }, submittedBy: roleName(), submittedAt: now, date: new Date(now).toLocaleString('en-IN'), reviewedBy: null, reviewedAt: null, remarks: '', note: '' };
+      state.history.unshift(snap); save(); toast('Submitted ' + snap.name + ' · R' + String(rev).padStart(2, '0')); render(1)
+    }
+
+    function list(q = '') {
+      const el = $('records'); if (!el) return; const query = String(q || '').toLowerCase();
+      const rowsData = state.history.map((a, i) => ({ a, i })).filter(({ a }) => { if (page === 1 && a.status !== 'Pending') return false; if (page === 2 && histFilter !== 'All' && a.status !== histFilter) return false; return a.name.toLowerCase().includes(query) });
+      if (!rowsData.length) { el.innerHTML = '<p class="muted" style="margin-top:14px">No matching records</p>'; return }
+      const revCounts = {}; state.history.forEach(a => revCounts[a.name] = (revCounts[a.name] || 0) + 1);
+      el.innerHTML = rowsData.map(({ a, i }) => {
+        const totalCost = a.totals?.cost ?? sum(a, 'cost'), totalMin = a.totals?.min ?? sum(a, 'min'), when = a.submittedAt ? new Date(a.submittedAt).toLocaleString('en-IN') : (a.date || '');
+        return '<div class="row line"><div class="main"><b>' + esc(a.name) + ' · R' + String(a.rev).padStart(2, '0') + '</b> ' + statusBadge(a.status) + '<span class="sub">' + esc(when) + ' · ' + esc(a.submittedBy || 'Sohail Pathan') + (a.drawingRev ? ' · Drawing Rev ' + esc(a.drawingRev) : '') + (a.remarks ? ' · Remarks: ' + esc(a.remarks) : '') + '</span></div><span class="time">' + totalMin.toFixed(2) + ' min</span><b class="cost">' + money(totalCost) + '</b><div class="actions">' + (page === 2 && revCounts[a.name] > 1 ? '<button class="sm ghost" onclick="openCompare(' + i + ')">Compare</button>' : '') + '<button class="sm" onclick="review(' + i + ')">View details</button></div></div>'
+      }).join('')
+    }
+
+    function reviewById(id, fallbackIdx) { const idx = id ? state.history.findIndex(a => a.id === id) : -1; review(idx >= 0 ? idx : fallbackIdx) }
+    function review(i) {
+      const a = state.history[i]; if (!a) return; activeModal = { type: 'review', index: i };
+      const cost = a.totals?.cost ?? sum(a, 'cost'), min = a.totals?.min ?? sum(a, 'min'), canDecide = a.status === 'Pending' && roleIsApprover();
+      const auditMeta = 'Submitted by ' + esc(a.submittedBy || 'Sohail Pathan') + ' on ' + esc(a.submittedAt ? new Date(a.submittedAt).toLocaleString('en-IN') : a.date || '') + (a.reviewedBy ? ' · ' + esc(a.status) + ' by ' + esc(a.reviewedBy) + ' on ' + esc(a.reviewedAt ? new Date(a.reviewedAt).toLocaleString('en-IN') : '') : '');
+      openModal(`<div class="row"><h2>${esc(a.name)} · R${String(a.rev).padStart(2, '0')} · ${money(cost)}</h2><div class="actions">${statusBadge(a.status)}<button class="sm" onclick="activeModal=null;modal.close()">Close</button></div></div>
+    <p class="part-meta">Batch ${esc(a.batch)} · Allowance ${esc(a.allow)}% · ${min.toFixed(2)} min/pc (exact ${min.toFixed(6)}) · calc v${esc(a.calcVersion || '1.0')}${a.sample ? ' · Sample drawing' : a.filename ? ' · ' + esc(a.filename) + (a.drawingRev ? ' Rev ' + esc(a.drawingRev) : '') : ''}</p>
+    <p class="part-meta">${auditMeta}</p>
+    ${a.remarks || a.note ? '<div class="banner ' + (a.status === 'Returned' ? 'returned' : 'info') + '"><span><strong>Remarks:</strong> ' + esc(a.remarks || a.note) + '</span></div>' : ''}
+    <div class="row" style="margin-top:10px"><h3>Drawing</h3><nav class="zoom-bar no-print"><button type="button" aria-label="Zoom out" onclick="revScale(-.25)">−</button><button type="button" class="zoom-val" id="revZoomBtn" onclick="revScale('reset')">100%</button><button type="button" aria-label="Zoom in" onclick="revScale(.25)">＋</button><button type="button" aria-label="Fullscreen" onclick="revViewer.requestFullscreen?.()">⛶</button></nav></div>
+    <div class="viewer" id="revViewer" title="Ctrl+scroll or double-click to zoom; drag to pan">${drawing(a, 'rev_' + i)}</div>
+    <h3>Operations snapshot</h3>
+    ${breakdown(a, false)}
+    ${a.status === 'Pending' ? (canDecide ? `<div class="modal-body" style="border-top:1px solid #e7eeee;padding-top:12px"><label>Remarks (required when returning)<textarea id="revRemarks" placeholder="Enter remarks for approval or reason for return…"></textarea></label><p class="err-msg" id="revErr"></p><div class="modal-actions"><button class="danger" onclick="decide(${i},false)">Return with remarks</button><button class="primary" onclick="decide(${i},true)">Approve R${String(a.rev).padStart(2, '0')}</button></div></div>` : '<div class="banner info"><span>Switch to Vivek Mittal (Plant Head) to approve or return this revision.</span></div>') : ''}`); revZoom = 1; bindViewer($('revViewer'), revScale)
+    }
+
+    async function decide(i, ok) {
+      if (!roleIsApprover()) return; const a = state.history[i], remarks = ($('revRemarks')?.value || '').trim();
+      if (!ok && !remarks) { $('revErr').textContent = 'Remarks are required when returning a revision.'; $('revRemarks').focus(); return }
+      if (serverMode) { try { const r = await api('POST', '/api/revisions/' + encodeURIComponent(a.id) + '/decision', { decision: ok ? 'Approved' : 'Returned', remarks }); Object.assign(a, r.revision); activeModal = null; modal.close(); toast(a.name + ' R' + String(a.rev).padStart(2, '0') + ' ' + a.status); render() } catch (err) { if ($('revErr')) $('revErr').textContent = err.message; else toast(err.message, { error: true }) } return }
+      const now = new Date().toISOString(); a.status = ok ? 'Approved' : 'Returned'; a.reviewedBy = roleName(); a.reviewedAt = now; a.remarks = remarks; a.note = '· ' + a.reviewedBy + ' · ' + new Date(now).toLocaleString('en-IN') + (remarks ? ' ' + remarks : '');
+      save(); activeModal = null; modal.close(); toast(a.name + ' R' + String(a.rev).padStart(2, '0') + ' ' + a.status); render()
+    }
+
+    function openCompare(i) {
+      activeModal = null; const cur = state.history[i]; if (!cur) return; const peers = state.history.filter(a => a.name === cur.name).sort((a, b) => a.rev - b.rev); const prev = peers.filter(a => a.rev < cur.rev).pop() || peers[0];
+      const renderDiff = (a, b) => {
+        const ca = a.totals?.cost ?? sum(a, 'cost'), cb = b.totals?.cost ?? sum(b, 'cost'), ma = a.totals?.min ?? sum(a, 'min'), mb = b.totals?.min ?? sum(b, 'min'), maxLen = Math.max(a.ops.length, b.ops.length);
+        let body = `<div class="banner info"><span><strong>${esc(a.name)}</strong> · Rate ${money(ca)} → <strong>${money(cb)}</strong> (${cb - ca >= 0 ? '+' : ''}${money(cb - ca)}) · Time ${ma.toFixed(2)} → ${mb.toFixed(2)} min · Batch ${a.batch} → ${b.batch} · Allowance ${a.allow}% → ${b.allow}% · Drawing Rev ${a.drawingRev || 0} → ${b.drawingRev || 0}</span></div>`;
+        body += '<table class="diff-table"><thead><tr><th>#</th><th>R' + String(a.rev).padStart(2, '0') + '</th><th>R' + String(b.rev).padStart(2, '0') + '</th></tr></thead><tbody>';
+        for (let k = 0; k < maxLen; k++) { const oa = a.ops[k], ob = b.ops[k]; let cls = ''; const sa = oa ? oa.dept + ' · ' + oa.type + ': ' + formatOpParams(oa) + ' (' + money(calc(oa, a).cost) + ')' : '—'; const sb = ob ? ob.dept + ' · ' + ob.type + ': ' + formatOpParams(ob) + ' (' + money(calc(ob, b).cost) + ')' : '—'; if (!oa) cls = 'diff-add'; else if (!ob) cls = 'diff-rem'; else if (sa !== sb) cls = 'diff-chg'; body += '<tr class="' + cls + '"><td>' + (k + 1) + '</td><td>' + esc(sa) + '</td><td>' + esc(sb) + '</td></tr>' }
+        return body + '</tbody></table>'
+      };
+      openModal(`<div class="row"><h2>Compare revisions · ${esc(cur.name)}</h2><button class="sm" onclick="modal.close()">Close</button></div><div class="fields"><label>Base revision<select id="cmpA">${peers.map((r, idx) => '<option value="' + idx + '"' + (r === prev ? ' selected' : '') + '>R' + String(r.rev).padStart(2, '0') + ' · ' + esc(r.status) + '</option>').join('')}</select></label><label>Compare with<select id="cmpB">${peers.map((r, idx) => '<option value="' + idx + '"' + (r === cur ? ' selected' : '') + '>R' + String(r.rev).padStart(2, '0') + ' · ' + esc(r.status) + '</option>').join('')}</select></label></div><div id="cmpOut"></div>`);
+      const update = () => { cmpOut.innerHTML = renderDiff(peers[+cmpA.value], peers[+cmpB.value]) }; cmpA.onchange = cmpB.onchange = update; update()
+    }
+
+    function csvCell(v) { const s = String(v ?? ''); return '"' + s.replaceAll('"', '""') + '"' }
+    function downloadFile(name, content, mime) { const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
+    function exportCsvPart() {
+      const lines = [['Part', 'Batch', 'Allowance %', 'Dept', 'Operation', 'Parameters', 'Qty', 'Min/pc', 'Rate/hr', 'Cost/pc'].map(csvCell).join(',')];
+      p.ops.forEach(o => { const c = calc(o, p); lines.push([p.name, p.batch, p.allow, o.dept, o.type, formatOpParams(o), o.qty, c.min.toFixed(6), o.rate, c.cost.toFixed(4)].map(csvCell).join(',')) });
+      lines.push([p.name, p.batch, p.allow, 'TOTAL', '', '', '', sum(p, 'min').toFixed(6), '', sum(p, 'cost').toFixed(2)].map(csvCell).join(','));
+      downloadFile(p.name.replace(/[^a-z0-9_-]/gi, '_') + '_rate.csv', lines.join('\r\n'), 'text/csv;charset=utf-8')
+    }
+    function exportCsvHistory() {
+      const lines = [['Part', 'Rev', 'Status', 'Batch', 'Allowance %', 'Total Min', 'Total Cost', 'Submitted By', 'Submitted At', 'Reviewed By', 'Reviewed At', 'Remarks'].map(csvCell).join(',')];
+      state.history.forEach(a => lines.push([a.name, 'R' + String(a.rev).padStart(2, '0'), a.status, a.batch, a.allow, (a.totals?.min ?? sum(a, 'min')).toFixed(6), (a.totals?.cost ?? sum(a, 'cost')).toFixed(2), a.submittedBy || '', a.submittedAt || a.date || '', a.reviewedBy || '', a.reviewedAt || '', a.remarks || a.note || ''].map(csvCell).join(',')));
+      downloadFile('vmi_ratecalc_history.csv', lines.join('\r\n'), 'text/csv;charset=utf-8')
+    }
+
+    function openBackup() {
+      activeModal = null; openModal(`<div class="row"><h2>Backup &amp; Migration</h2><button class="sm" onclick="modal.close()">Close</button></div>
+  <p>Export a complete JSON snapshot before migrating browser data (<code>vmiplRC</code>) or replacing local data. Importing always validates on a copy first and never clears existing records unless you choose to replace.</p>
+  <div class="actions" style="margin:12px 0"><button class="primary" onclick="exportBackup()">↓ Export JSON backup</button><button onclick="impFile.click()">↑ Validate &amp; import JSON</button><input hidden id="impFile" type="file" accept="application/json,.json" onchange="previewImport(this.files[0]);this.value=''"></div>
+  <div id="impPreview"></div>`, 'narrow')
+    }
+    async function exportBackup() {
+      if (serverMode) { try { const r = await fetch('/api/backup'); if (!r.ok) throw new Error('Backup export failed'); const blob = await r.blob(), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'vmi_ratecalc_server_backup_' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Server backup downloaded') } catch (err) { toast(err.message, { error: true }) } return }
+      const payload = { format: 'vmi-ratecalc-backup', version: 1, calcVersion: CALC_VERSION, exportedAt: new Date().toISOString(), origin: location.origin, data: state };
+      downloadFile('vmi_ratecalc_backup_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(payload, null, 2), 'application/json'); toast('JSON backup downloaded')
+    }
+    function previewImport(f) {
+      if (!f) return; const r = new FileReader(); r.onload = async () => {
+        let parsed; try { parsed = JSON.parse(r.result) } catch { impPreview.innerHTML = '<div class="banner error"><span>Invalid JSON file.</span></div>'; return }
+        const payload = parsed.data && parsed.data.parts ? parsed.data : parsed;
+        if (!payload || !Array.isArray(payload.parts)) { impPreview.innerHTML = '<div class="banner error"><span>Backup missing parts array.</span></div>'; return }
+        if (serverMode) { try { const dry = await api('POST', '/api/import', { payload, dryRun: true }); impPreview.innerHTML = '<div class="banner info"><span><strong>Dry-run validated:</strong> ' + dry.newParts + ' new part(s), ' + dry.existingParts + ' existing skipped, ' + dry.newRevisions + ' new revision(s), ' + dry.skippedRevisions + ' skipped.</span></div><div class="modal-actions"><button class="primary" id="applyImp">Apply merge import</button></div>'; $('applyImp').onclick = async () => { const res = await api('POST', '/api/import', { payload, dryRun: false }); await loadServerState(); modal.close(); render(0); toast('Imported ' + res.newParts + ' parts, ' + res.newRevisions + ' revisions') } } catch (err) { impPreview.innerHTML = '<div class="banner error"><span>' + esc(err.message) + '</span></div>' } return }
+        const norm = normalizeState(structuredClone(payload)); const newParts = norm.parts.filter(x => !state.parts.some(e => e.name.toUpperCase() === x.name.toUpperCase())); const existing = norm.parts.length - newParts.length;
+        const revKey = h => h.id || (h.name + '#R' + h.rev + '#' + (h.submittedAt || h.date || '')); const existingRevKeys = new Set(state.history.map(revKey)); const newRevs = norm.history.filter(h => !existingRevKeys.has(revKey(h)));
+        impPreview.innerHTML = '<div class="banner info"><span><strong>Dry-run validated:</strong> ' + newParts.length + ' new part(s), ' + existing + ' existing skipped, ' + newRevs.length + ' new revision(s).</span></div><label class="check-row"><input type="checkbox" id="impReplace">Replace existing local data completely (uncheck to safely merge)</label><div class="modal-actions"><button class="primary" id="applyImp">Confirm import</button></div>';
+        $('applyImp').onclick = () => { if ($('impReplace').checked) { state = norm } else { Object.assign(state.drawings, norm.drawings); state.parts.push(...newParts); state.history.unshift(...newRevs) } p = state.parts[0]; save(); modal.close(); render(0); toast('Import complete') }
+      }; r.readAsText(f)
+    }
+
+    role.onchange = () => { if (activeModal?.type === 'review' && modal.open) review(activeModal.index); else if (page === 0 && $('tot')) rows(); else if (page === 1) list($('searchBox')?.value || '') };
+
+    async function api(method, url, body) { const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('Request failed (' + r.status + ')')); return j }
+    async function savePartServer(pt) { if (!pt) return; const r = await api('PUT', '/api/parts/' + encodeURIComponent(pt.name), { batch: pt.batch, allow: pt.allow, ops: pt.ops }); Object.assign(pt, r.part) }
+    async function loadServerState() { const r = await api('GET', '/api/state'); state = normalizeState(r); if (p) p = state.parts.find(x => x.name === p.name) || state.parts[0]; else p = state.parts[0] }
+    function updateAuthUI() { if (!serverMode) return; $('authArea').innerHTML = '<span class="user-chip">' + esc(currentUser.name) + ' · ' + esc(currentUser.role === 'approver' ? 'Plant Head' : 'Calculator') + '</span><button class="sm" onclick="logout()">Sign out</button>'; $('modeNote').textContent = 'Authenticated server mode · Roles, totals and immutable revision history are enforced server-side.' }
+    async function logout() { await api('POST', '/api/auth/logout'); location.reload() }
+    function showLogin() {
+      $('authArea').innerHTML = ''; app.innerHTML = '<section style="max-width:420px;margin:60px auto"><h1>Sign in to VMI RateCalc</h1><p>Use your assigned Sohail Pathan (Calculator) or Vivek Mittal (Plant Head) credentials.</p><form id="loginForm" class="modal-body"><label>Email or username<input id="loginUser" required autocomplete="username"></label><label style="margin-top:10px">Password<input id="loginPass" type="password" required autocomplete="current-password"></label><p class="err-msg" id="loginErr"></p><button class="primary" style="width:100%;margin-top:8px">Sign in</button></form></section>';
+      $('loginForm').onsubmit = async e => { e.preventDefault(); $('loginErr').textContent = ''; try { const r = await api('POST', '/api/auth/login', { username: $('loginUser').value.trim(), password: $('loginPass').value }); currentUser = r.user; updateAuthUI(); await loadServerState(); render(0) } catch (err) { $('loginErr').textContent = err.message } }
+    }
+
+    window.addEventListener('beforeunload', revokeBlobUrls);
+    if (isServerConfigured) { serverMode = true; api('GET', '/api/auth/me').then(async r => { currentUser = r.user; updateAuthUI(); await loadServerState(); render(0) }).catch(() => showLogin()) }
+    else { let req = indexedDB.open('vmiplRC', 1); req.onupgradeneeded = () => req.result.createObjectStore('data'); req.onsuccess = () => { db = req.result; let q = db.transaction('data').objectStore('data').get(1); q.onsuccess = () => { state = normalizeState(q.result); p = state.parts[0]; render(0) }; q.onerror = () => { state = seed(); p = state.parts[0]; render(0); toast('Could not read saved data; loaded sample part', { error: true }) } }; req.onerror = () => toast('Enable browser storage to use RateCalc', { error: true, ms: 8000 }) }
+  </script>
+</body>
+
+</html>
